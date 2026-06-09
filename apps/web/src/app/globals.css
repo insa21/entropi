@@ -1,0 +1,198 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap");
+
+/* ── CSS Custom Properties ────────────────────────────────── */
+:root {
+  --font-inter: "Inter", system-ui, sans-serif;
+  --font-jetbrains: "JetBrains Mono", ui-monospace, monospace;
+}
+
+/* ── Base Styles ──────────────────────────────────────────── */
+@layer base {
+  * {
+    border-color: rgba(255, 255, 255, 0.1);
+  }
+
+  html {
+    @apply antialiased;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    background-color: hsl(220, 25%, 5%);
+    color: white;
+    font-family: var(--font-inter), system-ui, sans-serif;
+    background-image: radial-gradient(
+        ellipse at 20% 20%,
+        hsl(220, 70%, 10%) 0%,
+        transparent 50%
+      ),
+      radial-gradient(
+        ellipse at 80% 80%,
+        hsl(250, 60%, 8%) 0%,
+        transparent 50%
+      );
+    min-height: 100vh;
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    @apply font-semibold tracking-tight;
+  }
+
+  /* Scrollbar styling */
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  ::-webkit-scrollbar-track {
+    background-color: hsl(220, 20%, 12%);
+  }
+  ::-webkit-scrollbar-thumb {
+    background-color: rgba(255, 255, 255, 0.2);
+    border-radius: 9999px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background-color: rgba(255, 255, 255, 0.3);
+  }
+}
+
+/* ── Component Utilities ──────────────────────────────────── */
+@layer components {
+  /* Glass morphism card */
+  .glass {
+    background: rgba(255, 255, 255, 0.04);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3),
+      inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  }
+
+  /* Glass card with hover */
+  .glass-hover {
+    @apply glass transition-all duration-300;
+  }
+  .glass-hover:hover {
+    background: rgba(255, 255, 255, 0.07);
+    border-color: rgba(255, 255, 255, 0.14);
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.4),
+      inset 0 1px 0 rgba(255, 255, 255, 0.1);
+    transform: translateY(-1px);
+  }
+
+  /* Status badge */
+  .badge {
+    @apply inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium;
+  }
+  .badge-success {
+    @apply badge;
+    background: rgba(34, 197, 94, 0.15);
+    color: hsl(142, 71%, 55%);
+    border: 1px solid rgba(34, 197, 94, 0.2);
+  }
+  .badge-warning {
+    @apply badge;
+    background: rgba(234, 179, 8, 0.15);
+    color: hsl(38, 92%, 60%);
+    border: 1px solid rgba(234, 179, 8, 0.2);
+  }
+  .badge-danger {
+    @apply badge;
+    background: rgba(239, 68, 68, 0.15);
+    color: hsl(0, 84%, 65%);
+    border: 1px solid rgba(239, 68, 68, 0.2);
+  }
+  .badge-neutral {
+    @apply badge;
+    background: rgba(255, 255, 255, 0.08);
+    color: rgba(255, 255, 255, 0.6);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+  }
+  .badge-brand {
+    @apply badge;
+    background: rgba(99, 102, 241, 0.15);
+    color: hsl(220, 80%, 75%);
+    border: 1px solid rgba(99, 102, 241, 0.2);
+  }
+
+  /* Money display */
+  .money {
+    @apply font-mono font-medium tabular-nums;
+  }
+
+  /* Shimmer loading */
+  .shimmer {
+    background: linear-gradient(
+      90deg,
+      rgba(255, 255, 255, 0.05) 0%,
+      rgba(255, 255, 255, 0.1) 50%,
+      rgba(255, 255, 255, 0.05) 100%
+    );
+    background-size: 200% 100%;
+    animation: shimmer 1.5s infinite;
+  }
+
+  /* Gradient text */
+  .gradient-text {
+    background-clip: text;
+    -webkit-background-clip: text;
+    color: transparent;
+    background-image: linear-gradient(
+      135deg,
+      hsl(220, 80%, 70%) 0%,
+      hsl(250, 80%, 75%) 100%
+    );
+  }
+
+  /* Stat card */
+  .stat-card {
+    @apply glass rounded-2xl p-6 animate-fade-in;
+  }
+
+  /* Table styles */
+  .data-table {
+    @apply w-full border-collapse;
+  }
+  .data-table th {
+    @apply text-left text-xs font-medium uppercase tracking-wider px-4 py-3;
+    color: rgba(255, 255, 255, 0.4);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  }
+  .data-table td {
+    @apply px-4 py-3 text-sm;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+  }
+  .data-table tr:last-child td {
+    @apply border-none;
+  }
+  .data-table tbody tr {
+    @apply transition-colors duration-150;
+  }
+  .data-table tbody tr:hover {
+    background: rgba(255, 255, 255, 0.03);
+  }
+
+  /* Button variants */
+  .btn-primary {
+    @apply inline-flex items-center gap-2 px-4 py-2 rounded-xl
+           text-white font-medium text-sm transition-all duration-200
+           hover:scale-[1.02] active:scale-[0.98];
+    background: linear-gradient(135deg, hsl(220, 70%, 50%) 0%, hsl(250, 70%, 55%) 100%);
+    box-shadow: 0 0 10px rgba(99, 102, 241, 0.25);
+  }
+  .btn-primary:hover {
+    box-shadow: 0 0 20px rgba(99, 102, 241, 0.4);
+  }
+  .btn-ghost {
+    @apply inline-flex items-center gap-2 px-4 py-2 rounded-xl
+           font-medium text-sm transition-all duration-200;
+    color: rgba(255, 255, 255, 0.6);
+  }
+  .btn-ghost:hover {
+    color: white;
+    background: rgba(255, 255, 255, 0.08);
+  }
+}

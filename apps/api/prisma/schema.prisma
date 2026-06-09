@@ -1,0 +1,109 @@
+// =============================================================
+// Prisma Schema — Entropi Financial System
+// =============================================================
+// Key design decisions:
+//
+// 1. EventLog is append-only (no update/delete in Prisma — enforced
+//    at DB level via triggers in the migration SQL)
+// 2. Decimal(18,4) for all monetary values — sufficient for USD up
+//    to 99,999,999,999,999.9999
+// 3. UNIQUE(aggregateId, version) enforces optimistic concurrency at
+//    the database level — the loser of a concurrent write gets a
+//    unique constraint violation, which we catch and convert to
+//    VersionConflictError
+// 4. UNIQUE(idempotencyKey) on EventLog prevents duplicate events
+//    even under concurrent retries
+// 5. CHECK constraint on LedgerEntry ensures exactly one of debit/
+//    credit is non-null (XOR enforced in SQL, not just application)
+// =============================================================
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+// ── Event Log ─────────────────────────────────────────────────
+// The source of truth. All other state is derived from this table.
+// This table is append-only: no UPDATE, no DELETE.
+
+model EventLog {
+  id             String   @id @default(cuid())
+  aggregateId    String
+  eventType      String
+  payload        Json
+  version        Int
+  timestamp      DateTime @default(now()) @db.Timestamptz(6)
+  idempotencyKey String?  @unique
+
+  @@unique([aggregateId, version], name: "aggregate_version_unique")
+  @@index([aggregateId, version])
+  @@index([eventType])
+  @@index([timestamp])
+  @@map("event_log")
+}
+
+// ── Ledger Entry ──────────────────────────────────────────────
+// Double-entry accounting: every financial movement has exactly
+// one debit and one corresponding credit entry (two rows per entry).
+// The CHECK constraint debit_xor_credit is added in raw SQL migration.
+
+model LedgerEntry {
+  id        String   @id @default(cuid())
+  orderId   String
+  account   String
+  debit     Decimal? @db.Decimal(18, 4)
+  credit    Decimal? @db.Decimal(18, 4)
+  timestamp DateTime @default(now()) @db.Timestamptz(6)
+
+  @@index([orderId])
+  @@index([account])
+  @@index([timestamp])
+  @@map("ledger_entry")
+}
+
+// ── Order Projection ──────────────────────────────────────────
+// Read model maintained by projection handlers.
+// Can be fully rebuilt by replaying EventLog from scratch.
+
+model OrderProjection {
+  orderId       String   @id
+  customerId    String
+  amount        Decimal  @db.Decimal(18, 4)
+  paymentMethod String
+  paymentStatus String   @default("pending")
+  feeAmount     Decimal? @db.Decimal(18, 4)
+  payoutAmount  Decimal? @db.Decimal(18, 4)
+  chargeId      String?
+  settlementId  String?
+  version       Int      @default(0)
+  createdAt     DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt     DateTime @updatedAt @db.Timestamptz(6)
+  lastEventType String?
+
+  @@index([paymentStatus])
+  @@index([createdAt])
+  @@map("order_projection")
+}
+
+// ── Settlement Record ─────────────────────────────────────────
+// Tracks daily settlement runs. Unique per settlement date to
+// enforce idempotency: running settlement twice for the same date
+// returns the same result.
+
+model SettlementRecord {
+  id             String   @id @default(cuid())
+  settlementDate DateTime @db.Date
+  ordersSettled  Int
+  totalRevenue   Decimal  @db.Decimal(18, 4)
+  totalFees      Decimal  @db.Decimal(18, 4)
+  totalPayouts   Decimal  @db.Decimal(18, 4)
+  createdAt      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([settlementDate])
+  @@map("settlement_record")
+}

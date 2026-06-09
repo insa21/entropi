@@ -1,0 +1,14 @@
+[build]
+builder = "nixpacks"
+buildCommand = "npm install && npx prisma generate && npm run build"
+startCommand = "npm run db:migrate && node dist/server.js"
+watchPatterns = ["src/**"]
+
+[build.env]
+NODE_ENV = "production"
+
+[deploy]
+healthcheckPath = "/health"
+healthcheckTimeout = 30
+restartPolicyType = "on_failure"
+restartPolicyMaxRetries = 3
