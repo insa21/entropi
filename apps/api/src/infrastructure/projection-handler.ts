@@ -39,12 +39,14 @@ export class ProjectionHandler {
   ): Promise<void> {
     const client = (tx ?? this.db) as PrismaClient;
     const payload = event.payload;
+    // Use aggregateId as the canonical orderId — not all events include orderId in payload
+    const orderId = event.aggregateId;
 
     switch (event.eventType) {
       case "OrderCreated":
         await client.orderProjection.create({
           data: {
-            orderId: payload["orderId"] as string,
+            orderId,
             customerId: payload["customerId"] as string,
             amount: new Decimal(payload["amount"] as string),
             paymentMethod: payload["paymentMethod"] as string,
@@ -57,7 +59,7 @@ export class ProjectionHandler {
 
       case "PaymentProcessing":
         await client.orderProjection.update({
-          where: { orderId: payload["orderId"] as string },
+          where: { orderId },
           data: {
             paymentStatus: "processing",
             version: event.version,
@@ -68,7 +70,7 @@ export class ProjectionHandler {
 
       case "PaymentConfirmed":
         await client.orderProjection.update({
-          where: { orderId: payload["orderId"] as string },
+          where: { orderId },
           data: {
             paymentStatus: "confirmed",
             chargeId: payload["chargeId"] as string,
@@ -80,7 +82,7 @@ export class ProjectionHandler {
 
       case "PaymentFailed":
         await client.orderProjection.update({
-          where: { orderId: payload["orderId"] as string },
+          where: { orderId },
           data: {
             paymentStatus: "failed",
             version: event.version,
@@ -91,7 +93,7 @@ export class ProjectionHandler {
 
       case "FeeCalculated":
         await client.orderProjection.update({
-          where: { orderId: payload["orderId"] as string },
+          where: { orderId },
           data: {
             feeAmount: new Decimal(payload["feeAmount"] as string),
             payoutAmount: new Decimal(
@@ -107,7 +109,7 @@ export class ProjectionHandler {
 
       case "RefundRequested":
         await client.orderProjection.update({
-          where: { orderId: payload["orderId"] as string },
+          where: { orderId },
           data: {
             paymentStatus: "refund_requested",
             version: event.version,
@@ -118,7 +120,7 @@ export class ProjectionHandler {
 
       case "RefundProcessed":
         await client.orderProjection.update({
-          where: { orderId: payload["orderId"] as string },
+          where: { orderId },
           data: {
             paymentStatus: "refunded",
             version: event.version,
@@ -128,20 +130,23 @@ export class ProjectionHandler {
         break;
 
       case "SettlementProcessed":
-        await client.orderProjection.update({
-          where: { orderId: payload["orderId"] as string },
-          data: {
-            settlementId: payload["settlementId"] as string,
-            version: event.version,
-            lastEventType: event.eventType,
-          },
-        });
+        // SettlementProcessed is aggregate-level, orderId from payload
+        if (payload["orderId"]) {
+          await client.orderProjection.update({
+            where: { orderId: payload["orderId"] as string },
+            data: {
+              settlementId: payload["settlementId"] as string,
+              version: event.version,
+              lastEventType: event.eventType,
+            },
+          });
+        }
         break;
 
       case "OrderShipped":
       case "OrderDelivered":
         await client.orderProjection.update({
-          where: { orderId: payload["orderId"] as string },
+          where: { orderId },
           data: {
             version: event.version,
             lastEventType: event.eventType,

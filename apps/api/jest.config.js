@@ -37,7 +37,9 @@ const config = {
     ],
   },
   testTimeout: 30000,
-  maxWorkers: "50%",
+  // maxWorkers: 1 ensures test files run sequentially so they don't
+  // race each other on the shared test database (TRUNCATE safety)
+  maxWorkers: 1,
 };
 
 module.exports = config;
